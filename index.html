@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEO SERVICE | Ventas Online • Seguidores, Likes y Vistas Bolivia</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="animated-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header>
+    <a href="#" class="brand-box">
+      <img src="logo leandro.jpg" alt="Leo Service Ventas Online" class="brand-logo" />
+      <div class="brand-text">
+        <span class="brand-title">LEO SERVICE</span>
+        <span class="brand-sub">VENTAS ONLINE • BOLIVIA</span>
+      </div>
+    </a>
+
+    <div class="header-actions">
+      <a href="#seccion-ordenes" class="btn-nav-orders">📦 Mis Órdenes</a>
+      <span class="badge-bo">🇧🇴 Pago Automático QR</span>
+      <button id="btnAbrirAuth" class="btn-auth" type="button" onclick="abrirModalAuth()">Registrarse (Opcional)</button>
+      <div id="usuarioLogueado" class="user-pill" style="display: none;">
+        <span id="nombreUsuarioTexto"></span>
+        <button type="button" onclick="cerrarSesion()" title="Cerrar sesión">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-visual">
+      <div class="hero-logo-wrapper">
+        <img src="logo leandro.jpg" alt="Leo Service Logo" class="hero-logo-float" />
+      </div>
+      <div class="hero-copy">
+        <span class="pill-tag">⚡ Entrega Rápida • Sin Registro Obligatorio</span>
+        <h1>Impulsa tus redes sociales con <span class="gradient-text">LEO SERVICE</span></h1>
+        <p>Compra seguidores, likes y vistas para tus redes sociales al instante. Elige tu paquete, pega tu enlace y paga con QR en Bolivianos.</p>
+      </div>
+    </div>
+
+    <div class="order-layout">
+      <!-- Panel Izquierdo: Configurador Dinámico -->
+      <div class="card order-card" id="tarjetaPedido">
+        <div class="step-label">1. Selecciona la red social</div>
+        <!-- Aquí se dibujan automáticamente todas las redes sociales y logos que subas en admin.php -->
+        <div class="network-tabs" id="contenedorRedes"></div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="tipoServicio">2. Tipo de Servicio</label>
+            <select id="tipoServicio" onchange="alCambiarServicio()"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="calidadServicio">3. Categoría</label>
+            <select id="calidadServicio" onchange="alCambiarCategoria()"></select>
+          </div>
+        </div>
+
+        <div id="avisoDisponibilidad" class="warning-box" style="display: none;"></div>
+
+        <div class="form-group">
+          <label for="cantidadSolicitada">4. Cantidad solicitada</label>
+          <select id="cantidadSolicitada" onchange="calcularPrecioFinal()"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="enlaceObjetivo">5. Enlace (Link) del perfil o publicación *</label>
+          <input type="url" id="enlaceObjetivo" placeholder="https://..." required />
+          <small class="help-text">El perfil o publicación debe estar en modo <strong>público</strong> antes de iniciar el pago.</small>
+        </div>
+
+        <div class="price-summary">
+          <div>
+            <span class="summary-title">Total a pagar (QR Bolivia)</span>
+            <span id="detalleCalculo" class="summary-sub">Selecciona un servicio...</span>
+          </div>
+          <div class="total-amount">
+            <span id="precioFinalBs">0.00</span> <small>Bs.</small>
+          </div>
+        </div>
+
+        <button type="button" id="btnGenerarQR" class="btn-pay-qr" onclick="iniciarPagoQR()">
+          Generar QR y Pagar Ahora
+        </button>
+      </div>
+
+      <!-- Panel Derecho: Resumen Rápido -->
+      <aside class="card history-card">
+        <div class="history-header">
+          <h3>Pedidos Recientes</h3>
+          <span class="live-dot" title="Sistema activo"></span>
+        </div>
+        <p class="history-sub">Tus últimas órdenes en este dispositivo. Puedes ver el detalle completo abajo.</p>
+        <div id="listaPedidos" class="orders-list"></div>
+        <a href="#seccion-ordenes" class="btn-view-all-orders">Ver y rastrear todas mis órdenes ↓</a>
+      </aside>
+    </div>
+
+    <!-- Sección de Órdenes del Cliente -->
+    <section id="seccion-ordenes" class="client-orders-section">
+      <div class="card orders-tracker-card">
+        <div class="tracker-header">
+          <div>
+            <h2>Estado de tus Órdenes</h2>
+            <p>Consulta en tiempo real si tu pedido está en proceso o ya fue completado.</p>
+          </div>
+          <button type="button" class="btn-refresh-orders" onclick="sincronizarOrdenesCliente()">
+            ↻ Actualizar Estados
+          </button>
+        </div>
+
+        <form class="search-order-form" onsubmit="buscarOrdenPorCodigo(event)">
+          <input type="text" id="inputBuscarOrden" placeholder="Ingresa tu código de orden (Ej. LEO-48291)" required />
+          <button type="submit" class="btn-search-order">Buscar Orden</button>
+        </form>
+
+        <div id="resultadoBusquedaOrden" class="search-result-box" style="display: none;"></div>
+
+        <div class="table-responsive">
+          <table class="client-orders-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Red y Servicio</th>
+                <th>Enlace</th>
+                <th>Monto</th>
+                <th>Pago QR</th>
+                <th>Estado del Pedido</th>
+              </tr>
+            </thead>
+            <tbody id="tablaOrdenesCliente">
+              <tr>
+                <td colspan="6" style="text-align:center; color: var(--text-muted); padding: 1.5rem;">
+                  Aún no tienes órdenes registradas. Realiza un pedido arriba o busca por tu código #LEO-XXXXX.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Pago con QR -->
+  <div id="modalQR" class="modal">
+    <div class="modal-content qr-modal">
+      <button type="button" class="modal-close" onclick="cerrarModalQR()">&times;</button>
+      <img src="logo leandro.jpg" alt="Leo Service" class="modal-mini-logo" />
+      <span class="qr-badge">Pasarela QR Automática • Bolivia</span>
+      <h3>Escanea el QR desde tu app bancaria</h3>
+      <p id="qrResumenPedido" class="qr-desc"></p>
+
+      <div class="qr-box" id="contenedorQR">
+        <p style="color:#090d16; padding: 2rem; font-weight:700;">Generando código QR...</p>
+      </div>
+
+      <div class="qr-amount-box">
+        Monto a transferir: <strong id="qrMontoBs">0.00 Bs.</strong>
+      </div>
+
+      <p class="qr-status-text" id="qrEstadoTexto">Esperando confirmación de pago...</p>
+
+      <button type="button" class="btn-confirm-demo" onclick="confirmarPagoSimulado()">
+        Simular Pago Confirmado (Vista Previa)
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Opcional de Registro -->
+  <div id="modalAuth" class="modal">
+    <div class="modal-content">
+      <button type="button" class="modal-close" onclick="cerrarModalAuth()">&times;</button>
+      <h3>Registro Opcional</h3>
+      <p class="auth-desc">Al guardar tu correo, podrás ver todas tus órdenes asociadas desde cualquier dispositivo.</p>
+      <form id="formAuth" onsubmit="guardarUsuarioOpcional(event)">
+        <div class="form-group">
+          <label for="authNombre">Tu nombre o alias</label>
+          <input type="text" id="authNombre" placeholder="Ej. Leandro" required />
+        </div>
+        <div class="form-group">
+          <label for="authCorreo">Correo electrónico</label>
+          <input type="email" id="authCorreo" placeholder="tu@correo.com" required />
+        </div>
+        <button type="submit" class="btn-pay-qr">Guardar Datos</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 <strong>LEO SERVICE — Ventas Online</strong> • Todos los derechos reservados.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
